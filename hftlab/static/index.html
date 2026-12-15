@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hftlab — xyz:SP500 short-horizon research</title>
+<style>
+:root{--s1:#fcfcfb;--pg:#f9f9f7;--ink:#0b0b0b;--ink2:#52514e;--mut:#898781;--grid:#e1e0d9;--axis:#c3c2b7;--blue:#2a78d6;--orange:#eb6834;--aqua:#1baf7a;
+--good:#0ca30c;--warn:#fab219;--crit:#d03b3b;--term:#151514}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--pg);color:var(--ink);font-size:13px;height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:16px;padding:8px 16px;border-bottom:1px solid var(--grid);background:var(--s1)}
+header h1{font-size:15px;margin:0}header .meta{color:var(--ink2);font-size:12px}
+nav{display:flex;gap:2px;padding:0 12px;background:var(--s1);border-bottom:1px solid var(--grid)}
+nav button{border:0;background:none;padding:9px 14px;font-size:13px;color:var(--ink2);cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--ink);border-bottom-color:var(--blue);font-weight:600}
+main{flex:1;overflow:auto;padding:14px 18px}
+section{display:none}section.on{display:block}
+.card{background:var(--s1);border:1px solid rgba(11,11,11,.1);border-radius:6px;padding:12px 14px;margin-bottom:12px}
+.card h2{font-size:14px;margin:0 0 10px}.card h3{font-size:13px;margin:12px 0 6px;color:var(--ink2)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2);min-width:120px}
+label.f span[title]{border-bottom:1px dotted var(--mut);cursor:help;align-self:flex-start}
+input,select{font:inherit;padding:4px 6px;border:1px solid var(--axis);border-radius:4px;background:#fff;color:var(--ink)}
+input[type=number]{width:110px}input.bad{border-color:var(--crit);background:#fdeaea}
+button.b{font:inherit;padding:5px 12px;border:1px solid var(--axis);border-radius:4px;background:#fff;cursor:pointer}
+button.b:hover{background:#f0efec}button.p{background:var(--blue);color:#fff;border-color:var(--blue)}button.p:hover{background:#256abf}
+button.d{color:var(--crit)}button:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chips label{display:flex;gap:3px;align-items:center;border:1px solid var(--grid);padding:2px 7px;border-radius:12px;background:#fff;cursor:pointer}
+.chips label.sel{border-color:var(--blue);background:#eaf2fc}
+table{border-collapse:collapse;font-size:12px;width:100%}td,th{border-bottom:1px solid var(--grid);padding:4px 7px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{text-align:left;color:var(--ink2);font-weight:600;background:#f4f4f1;position:sticky;top:0;cursor:pointer}td.l,th.l{text-align:left}
+tr:hover td{background:#f6f6f3}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid var(--grid)}
+.st.completed{color:#006300}.st.running{color:var(--blue)}.st.failed{color:var(--crit)}.st.canceled{color:var(--mut)}.st.queued{color:var(--ink2)}
+.bar{height:8px;background:#ecebe6;border-radius:4px;overflow:hidden;min-width:90px}.bar>i{display:block;height:100%;background:var(--blue)}
+.warn{background:#fff6e0;border-left:4px solid var(--warn);padding:6px 10px;margin:6px 0;font-size:12px}
+.err{background:#fdeaea;border-left:4px solid var(--crit);padding:6px 10px;margin:6px 0;font-size:12px;white-space:pre-wrap}
+.info{background:#eaf2fc;border-left:4px solid var(--blue);padding:6px 10px;margin:6px 0;font-size:12px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.kv div{background:#f4f4f1;border-radius:4px;padding:6px 8px}.kv b{display:block;font-size:16px;font-weight:600}.kv small{color:var(--ink2)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:12px}
+.tag{font-size:10px;padding:1px 6px;border-radius:8px;color:#fff}.tag.val{background:var(--orange)}.tag.test{background:var(--aqua)}.tag.train{background:var(--blue)}
+#term{height:230px;background:var(--term);color:#d8d7d0;font:12px/1.35 ui-monospace,Consolas,monospace;display:flex;flex-direction:column;border-top:3px solid #2c2c2a}
+#term .tb{display:flex;gap:10px;align-items:center;padding:3px 10px;background:#22221f;color:#c3c2b7;font-family:system-ui;font-size:12px}
+#term pre{flex:1;margin:0;padding:6px 10px;overflow:auto;white-space:pre-wrap}
+#term .ERROR{color:#ff8a80}#term .WARN{color:#ffd166}
+.chart{width:100%;height:auto}.ct{font-size:13px;font-weight:600;fill:var(--ink)}.tk{font-size:10px;fill:var(--mut)}.al{font-size:11px;fill:var(--ink2)}
+.fig{margin:0}.legend{font-size:11px;color:var(--ink2)}.legend span{margin-right:12px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+.muted{color:var(--mut)}code{background:#f0efec;padding:0 4px;border-radius:3px}
+</style>
+</head>
+<body>
+<header><h1>hftlab</h1><span class="meta" id="hdr">Hyperliquid xyz:SP500 · L2 short-opportunity research · times shown in <b>UTC</b> · distances in <b>bps</b></span>
+<span style="flex:1"></span><span class="meta" id="sys"></span></header>
+<nav id="nav"></nav>
+<main>
+<!-- ============================== DATASET -->
+<section id="s-data">
+ <div class="card"><h2>Available raw data</h2><div id="range" class="kv"></div></div>
+ <div class="card"><h2>Prepare dataset</h2>
+  <div class="row">
+   <label class="f"><span title="Instrument whose raw data is used. Changing it also sets the backtest taker fee to the instrument default">Instrument</span><select id="d-inst" onchange="instChanged()"></select></label>
+   <label class="f"><span title="Inclusive start, UTC">Start (UTC)</span><input type="datetime-local" id="d-start"></label>
+   <label class="f"><span title="Exclusive end, UTC">End (UTC)</span><input type="datetime-local" id="d-end"></label>
+   <label class="f"><span title="grid = one decision every N seconds using the latest book; snapshot = one decision per recorded book snapshot">Sampling</span>
+     <select id="d-sampling"><option value="grid">fixed grid</option><option value="snapshot">every snapshot</option></select></label>
+   <label class="f"><span title="Decision spacing for grid sampling">Grid step (s)</span><select id="d-step"></select></label>
+   <label class="f"><span title="Order-book levels used by depth/imbalance features (raw data has 20)">Depth levels</span><input type="number" id="d-depth" min="1" max="20" value="10"></label>
+   <label class="f"><span title="Longest past window prepared; experiments may use any shorter look-back">Max look-back (s)</span><select id="d-lookback"></select></label>
+   <label class="f"><span title="Timeline used for causality: collector receive time (what was knowable) or exchange event time">Clock</span>
+     <select id="d-clock"><option value="received">received (default)</option><option value="exchange">exchange</option></select></label>
+   <label class="f"><span title="Label windows containing a longer gap between valid snapshots are excluded">Max gap (s)</span><input type="number" id="d-gap" value="30" min="1"></label>
+   <label class="f"><span title="Decision invalid if latest valid book is older than this">Stale book (s)</span><input type="number" id="d-stale" value="30" min="1"></label>
+   <label class="f"><span title="Base resolution of the sequence grid used by LSTM/GRU/ResNet/Attention">Sequence res. (s)</span><input type="number" id="d-seqres" value="5" min="1" max="60"></label>
+  </div>
+  <h3>Feature groups</h3><div class="chips" id="d-groups"></div>
+  <div id="of-box" style="margin-top:8px"><h3>Order-flow parameters <span class="muted" style="font-weight:normal">(orderflow group only; empty = instrument default, shown as placeholder)</span></h3>
+   <div class="row" id="of-params"></div></div>
+  <div class="row" style="margin-top:10px"><button class="b" onclick="dsStatus()">Check cache</button><button class="b p" onclick="dsPrepare()">Prepare dataset</button>
+   <span id="d-msg" class="muted"></span></div>
+  <div id="d-prog"></div>
+ </div>
+ <div class="card"><h2>Prepared dataset</h2><div id="d-status" class="muted">Choose a period and press “Check cache”.</div></div>
+ <div class="card"><h2>Footprint chart</h2>
+  <div class="info">Trades per price row and bar as “sell-aggressor × buy-aggressor” volume, diagonal imbalances, bar POC, resting L2 depth at bar close, range volume profile (POC / value area / HVN / LVN), delta and cumulative delta with price/CVD divergences. Uses the instrument and clock above; at most 120 bars.</div>
+  <div class="row">
+   <label class="f"><span title="Inclusive start, UTC">Start (UTC)</span><input type="datetime-local" id="fp-start"></label>
+   <label class="f"><span title="Exclusive end, UTC">End (UTC)</span><input type="datetime-local" id="fp-end"></label>
+   <label class="f"><span title="Bar length in seconds">Bar (s)</span><input type="number" id="fp-bar" value="300" min="10" style="width:80px"></label>
+   <label class="f"><span title="Price-row size in price units; empty = automatic (nice multiple of the tick, ~8 rows per median bar)">Row size (price)</span><input type="number" id="fp-bin" step="any" min="0" placeholder="auto" style="width:90px"></label>
+   <label class="f"><span title="Diagonal imbalance ratio: buy if ask[p] ≥ ratio × bid[p−1]; sell if bid[p] ≥ ratio × ask[p+1]">Imbalance ratio</span><input type="number" id="fp-ratio" value="3" min="1.1" max="20" step="0.1" style="width:70px"></label>
+   <label class="f"><span title="Divergence look-back in bars: a new high (low) of the last N bars without a new CVD high (low)">Divergence bars</span><input type="number" id="fp-div" value="6" min="2" max="50" style="width:70px"></label>
+   <button class="b p" onclick="fpShow()">Draw</button><button class="b" onclick="fpOpen()">Open in new tab</button><span id="fp-msg" class="muted"></span></div>
+  <div id="fp-out" style="overflow:auto;max-height:80vh;margin-top:8px"></div></div>
+</section>
+
+<!-- ============================== EXPERIMENT CONFIG -->
+<section id="s-exp">
+ <div class="card"><h2>Experiment configuration</h2>
+  <div class="info">The dataset period and preparation settings come from the <b>Dataset</b> tab. Label <b>bracket</b> (default): y=1 if a trade entered at t hits its take-profit d bps away before its stop (Stop setting below × d) within H — the same bracket the backtest trades. <b>touch</b> (legacy): y=1 if the best ask in (t, t+H] goes strictly below bid<sub>t</sub>·(1−d/10,000), regardless of the stop. Windows that are invalid are excluded, never labelled 0.</div>
+  <div class="row">
+   <label class="f">Name<input id="e-name" placeholder="optional"></label>
+   <label class="f"><span title="fall: short opportunity (ask drops d bps below the bid). rise: long opportunity (bid rises d bps above the ask). both: one model per side + a combination rule">Label side</span>
+     <select id="e-side" onchange="sideUI()"><option value="fall">fall (short)</option><option value="rise">rise (long)</option><option value="both">both: fall + rise combined</option></select></label>
+   <label class="f"><span title="bracket: target before stop within H (the backtest's trade; stop = the Stop setting in Trading policy). touch: legacy, target touched at any time, stop ignored">Label kind</span>
+     <select id="e-kind"><option value="bracket">bracket (target before stop)</option><option value="touch">touch (legacy)</option></select></label>
+   <label class="f"><span title="Keep only decisions on this grid, e.g. 60 = one decision a minute. Must be a multiple of the dataset grid step. Empty = every dataset row">Decision every (s)</span><input type="number" id="e-dstep" placeholder="all rows" min="1"></label>
+   <label class="f"><span title="d: distance from the current best bid (fall) or best ask (rise), basis points. Any positive value (e.g. 7.5); the list holds presets">Target distance (bps)</span><input type="number" id="e-target" list="dl-target" value="15" min="0.01" max="500" step="any" style="width:90px"><datalist id="dl-target"></datalist></label>
+   <label class="f"><span title="H: label look-ahead window (t, t+H]">Look-ahead H (s)</span><select id="e-h"></select></label>
+   <label class="f"><span title="Past window available to features / sequences">Look-back (s)</span><select id="e-lb"></select></label>
+   <label class="f">Model<select id="e-model" onchange="renderHP()"></select></label>
+   <label class="f"><span title="auto = CUDA if available (neural nets, XGBoost)">Device</span><select id="e-dev"><option>auto</option><option>cpu</option><option>cuda</option></select></label>
+   <label class="f">Seed<input type="number" id="e-seed" value="42"></label>
+   <label class="f"><span title="Optional cap on training rows (keeps all positives up to half the cap, chronologically spread)">Max train rows</span><input type="number" id="e-maxrows" placeholder="all"></label>
+   <label class="f"><span title="Post-hoc calibration fitted on VALIDATION scores. SVC always gets Platt if none is chosen">Calibration</span><select id="e-cal"><option>none</option><option>platt</option><option>isotonic</option></select></label>
+  </div>
+  <h3>Model hyperparameters <span class="muted" id="hp-note"></span></h3><div class="row" id="hp"></div>
+  <h3>Validation split</h3>
+  <div class="row">
+   <label class="f">Mode<select id="sp-mode"><option value="chronological">chronological train/val/test</option><option value="walk_forward">+ walk-forward folds in train+val</option><option value="rolling">rolling-window retraining (original repo, made valid)</option></select></label>
+   <label class="f">Train fraction<input type="number" id="sp-train" value="0.6" step="0.05"></label>
+   <label class="f">Validation fraction<input type="number" id="sp-val" value="0.2" step="0.05"></label>
+   <label class="f"><span title="Extra seconds removed after purging, before each held-out boundary">Embargo (s)</span><input type="number" id="sp-emb" value="60"></label>
+   <label class="f">WF folds<input type="number" id="sp-folds" value="4"></label>
+   <label class="f">WF scheme<select id="sp-scheme"><option>expanding</option><option>rolling</option></select></label>
+  </div>
+  <div class="row" id="roll-row" style="display:none;margin-top:6px">
+   <label class="f"><span title="Training window before each test block">Rolling train window</span><select id="rl-train"></select></label>
+   <label class="f"><span title="Test block = retrain step. Must be >= look-ahead H (the original 10 s block inside a 600 s label was invalid)">Test block / step</span><select id="rl-test"></select></label>
+   <label class="f">Window<select id="rl-scheme"><option value="rolling">rolling (fixed length)</option><option value="expanding">expanding</option></select></label>
+   <label class="f"><span title="Last part of each training window, purged, used for early stopping / calibration / threshold (replaces the original shuffled KFold)">Inner validation fraction</span><input type="number" id="rl-inner" value="0.2" step="0.05"></label>
+   <label class="f"><span title="Last part of the period reported separately as the final holdout">Holdout fraction</span><input type="number" id="rl-hold" value="0.25" step="0.05"></label>
+   <span class="muted" id="rl-note"></span>
+  </div>
+  <h3>Trading policy (backtest; with a bracket label, take-profit / stop / time exit are also the label bracket and must equal target d / Stop / H)</h3>
+  <div class="row">
+   <label class="f"><span title="How the entry probability threshold is chosen. All modes use validation data only">Threshold mode</span>
+     <select id="bt-thrmode"><option value="val_top_quantile">top quantile of validation scores</option><option value="val_max_net">best validation net PnL</option><option value="fixed">fixed value</option></select></label>
+   <label class="f">Top quantile<input type="number" id="bt-q" value="0.05" step="0.01"></label>
+   <label class="f">Fixed threshold<input type="number" id="bt-thr" value="0.5" step="0.01"></label>
+   <label class="f"><span title="Take-profit distance from the entry fill; blank = label target">Take-profit (bps)</span><input type="number" id="bt-tp" placeholder="= target"></label>
+   <label class="f"><span title="Stop distance as a multiple of the target distance. Also the label stop when Label kind = bracket">Stop</span><select id="bt-stop"></select></label>
+   <label class="f"><span title="Close after this many seconds if neither target nor stop hit">Time exit</span><select id="bt-te" onchange="teCustom()"></select></label>
+   <label class="f" id="bt-tec-w" style="display:none">Custom time exit (s)<input type="number" id="bt-tec" value="300"></label>
+   <label class="f">Entry latency (ms)<input type="number" id="bt-le" value="500"></label>
+   <label class="f">Exit latency (ms)<input type="number" id="bt-lx" value="500"></label>
+   <label class="f"><span title="Per-trade size. Contracts = index units; USD = fixed notional, converted to contracts at the signal-time price. Fills walk the visible book">Size</span><input type="number" id="bt-size" value="1" step="0.1"></label>
+   <label class="f"><span title="contracts = fixed index units per trade; USD = fixed dollar notional per trade">Size unit</span><select id="bt-sunit"><option value="contracts">contracts</option><option value="usd">USD notional</option></select></label>
+   <label class="f"><span id="bt-fee-tip" title="Taker fee per side in bps. Default 0.9 = HIP-3 growth-mode upper bound per Hyperliquid docs (2026-11-03); unverified for your account">Taker fee / side (bps)</span><input type="number" id="bt-fee" value="0.9" step="0.05"></label>
+   <label class="f"><span id="bt-mfee-tip" title="Maker fee per side in bps, charged on take-profit exits that rest as a limit order (exit fill = limit or exact). Negative = rebate">Maker fee / side (bps)</span><input type="number" id="bt-mfee" value="0.3" step="0.05"></label>
+   <label class="f"><span title="Added per side on top of the observed depth-walk impact">Extra slippage (bps)</span><input type="number" id="bt-slip" value="0" step="0.1"></label>
+   <label class="f"><span title="Measure target/stop from the actual entry fill (default) or the signal-time bid">Reference</span><select id="bt-ref"><option value="entry_fill">entry fill</option><option value="signal_bid">signal bid</option></select></label>
+   <label class="f"><span title="vwap = buy-to-cover VWAP for the full size (conservative); touch = best ask">Exit trigger</span><select id="bt-trig"><option value="vwap">cover VWAP</option><option value="touch">best ask</option></select></label>
+   <label class="f"><span title="Book the entry fills on, also the bracket label reference. next = first snapshot after the signal and the order arrival (no look-ahead). asof = last snapshot before arrival (old runs; on thinned 5 s books this is often the stale snapshot the signal saw, which leaks the next price move)">Entry book</span><select id="bt-ebook"><option value="next">next snapshot (no look-ahead)</option><option value="asof">as-of snapshot (legacy, leaky)</option></select></label>
+   <label class="f"><span title="limit (default) = entry is a market order; the take-profit rests as a limit order at the target price and fills (maker fee) when the price trades through it; stops and time exits are market (taker) orders. market = target/stop fire a taker order that fills after exit latency by walking the book (slippage; runs before 2026-11-10). exact = close at exactly the target/stop price (optimistic for stops). Time exits are always market">Exit fill</span><select id="bt-xfill"><option value="limit">limit take-profit (maker), market stop/time</option><option value="market">market (after latency)</option><option value="exact">exact target/stop price</option></select></label>
+   <label class="f"><span title="1 = one open position at a time (no overlapping signals)">Max positions</span><input type="number" id="bt-maxpos" value="1" min="1"></label>
+   <label class="f"><span title="Minimum seconds between an exit and the next entry">Cooldown (s)</span><input type="number" id="bt-cool" value="0"></label>
+   <label class="f"><span title="Minimum seconds between consecutive entries, measured from the last entry (not the last exit)">Min entry gap (s)</span><input type="number" id="bt-gap" value="0"></label>
+   <label class="f">Partial fills<select id="bt-partial"><option value="true">allow</option><option value="false">reject</option></select></label>
+   <label class="f">Funding<select id="bt-fund"><option value="true">include</option><option value="false">exclude</option></select></label>
+   <label class="f">Execution<select disabled><option>taker (only supported mode)</option></select></label>
+  </div>
+  <div id="combine-box" style="display:none">
+  <h3>Fall + rise combination (trading policy; thresholds from validation only)</h3>
+  <div class="row">
+   <label class="f"><span title="exclusive: short if only fall fires, long if only rise fires, skip if both. difference: logit(p_fall)-logit(p_rise), short in its top tail and long in its bottom tail. stronger: if both fire, take the side further above its own threshold">Rule</span>
+     <select id="cb-rule" onchange="sideUI()"><option value="exclusive">exclusive (skip when both fire)</option><option value="difference">difference of logits</option><option value="stronger">stronger side wins</option></select></label>
+   <label class="f"><span title="Each side's threshold (or each tail of the difference score) = this upper quantile of its validation scores">Per-side top quantile</span><input type="number" id="cb-q" value="0.05" step="0.01"></label>
+   <label class="f" id="cb-gate-w"><span title="difference rule only: trade only when max(p_fall, p_rise) is above this validation quantile (0 = off)">Activity gate quantile</span><input type="number" id="cb-gate" value="0" step="0.05"></label>
+   <label class="f"><span title="Restrict combined signals to one side, to attribute PnL">Sides traded</span><select id="cb-sides"><option value="both">short + long</option><option value="short_only">short only</option><option value="long_only">long only</option></select></label>
+  </div>
+  <div class="info">The report compares <b>combined</b>, <b>fall-only short</b> and <b>rise-only long</b> on the same rows, plus a random-direction control at the same entry times. It also shows the <b>direction AUC</b>: whether the pair can tell a fall from a rise on rows where only one target was hit. The two models' own AUCs mostly measure volatility.</div>
+  </div>
+  <div id="horizon-note"></div>
+  <div class="row" style="margin-top:10px">
+   <button class="b" onclick="preview()">Preview resources</button>
+   <button class="b p" onclick="runOne()">Run experiment</button>
+   <select id="preset-sel"><option value="">— presets —</option></select><button class="b" onclick="loadPreset()">Load</button>
+   <input id="preset-name" placeholder="preset name" style="width:140px"><button class="b" onclick="savePreset()">Save preset</button>
+  </div>
+  <div id="e-msg"></div>
+ </div>
+ <div class="card"><h2>Batch / hyperparameter search</h2>
+  <div class="info">Choose the values to sweep. Every other setting is taken from the form above. The batch is previewed first and is <b>never launched automatically</b>; there is a hard cap of 200 combinations.</div>
+  <div class="row"><div><h3>Target (bps)</h3><div class="chips" id="g-target"></div><input id="g-target-x" style="width:220px;margin-top:4px" placeholder="other values, e.g. 7.5, 14, 40" title="Extra target distances (bps), comma separated; added to the ticked presets"></div><div><h3>Look-ahead (s)</h3><div class="chips" id="g-h"></div></div></div>
+  <div class="row"><div><h3>Look-back (s)</h3><div class="chips" id="g-lb"></div></div><div><h3>Models</h3><div class="chips" id="g-model"></div></div></div>
+  <div class="row"><div><h3>Stop multiple</h3><div class="chips" id="g-stop"></div></div>
+   <label class="f"><span title="e.g. learning_rate=0.02,0.05 ; num_leaves=15,63 (applies to the selected model's params)">Extra hyperparameter grid</span><input id="g-extra" style="width:340px" placeholder="learning_rate=0.02,0.05; num_leaves=15,63"></label></div>
+  <div class="row" style="margin-top:8px"><button class="b" onclick="batch(false)">Preview combinations</button><button class="b p" id="g-launch" onclick="batch(true)" disabled>Queue batch</button></div>
+  <div id="g-msg"></div>
+ </div>
+</section>
+
+<!-- ============================== JOBS -->
+<section id="s-jobs"><div class="card"><h2>Training / job queue</h2><div id="jobs"></div></div></section>
+
+<!-- ============================== COMPARISON -->
+<section id="s-cmp">
+ <div class="card"><h2>Experiments</h2>
+  <div class="row" style="margin-bottom:8px">
+   <label class="f">Instrument<select id="f-inst"><option value="">all</option></select></label>
+   <label class="f">Model<select id="f-model"><option value="">all</option></select></label>
+   <label class="f">Status<select id="f-status"><option value="">all</option><option>completed</option><option>running</option><option>failed</option><option>canceled</option></select></label>
+   <label class="f">Target<select id="f-target"><option value="">all</option></select></label>
+   <label class="f">Look-ahead<select id="f-h"><option value="">all</option></select></label>
+   <label class="f">Period contains<input id="f-period" placeholder="2026-09"></label>
+   <button class="b" onclick="loadExps()">Refresh</button><button class="b p" onclick="compareSel()">Compare selected</button>
+  </div>
+  <div class="warn">Rank and select on <b>validation</b> columns. <span class="tag test">test</span> columns are the final holdout. “Test evals” counts how many experiments have scored that same test window; once it is above 1, choosing between them by test results contaminates the holdout.</div>
+  <div style="max-height:420px;overflow:auto"><table id="exps"></table></div>
+ </div>
+ <div class="card" id="cmp-card" style="display:none"><h2>Comparison</h2><div id="cmp"></div></div>
+</section>
+
+<!-- ============================== DETAILS -->
+<section id="s-det"><div class="card"><h2>Experiment details <span id="det-id" class="muted"></span></h2><div id="det" class="muted">Select an experiment in the Comparison tab.</div></div></section>
+
+<!-- ============================== REPORTS -->
+<section id="s-rep"><div class="card"><h2>Reports</h2>
+ <p class="muted">A report is generated automatically when an experiment completes. “Drop snapchart” regenerates it as a self-contained HTML file, plus machine-readable JSON metrics and configuration.</p>
+ <div id="reps"></div></div></section>
+</main>
+
+<div id="term"><div class="tb"><b>Terminal</b><span id="term-src">app.log (all jobs)</span><span style="flex:1"></span>
+ <label><input type="checkbox" id="term-follow" checked> follow</label><button class="b" style="padding:1px 8px" onclick="termClear()">clear view</button></div>
+ <pre id="term-pre"></pre></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let OPT=null, LOGOFF=-1, EXPS=[], SORT={k:'created',d:-1}, BATCH_OK=false;
+const TABS=[['data','Dataset'],['exp','Experiment'],['jobs','Jobs'],['cmp','Comparison'],['det','Details'],['rep','Reports']];
+$('nav').innerHTML=TABS.map(([k,n])=>`<button data-k="${k}" onclick="tab('${k}')">${n}</button>`).join('');
+function tab(k){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+k));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ if(k==='jobs')loadJobs(); if(k==='cmp'||k==='rep')loadExps();}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(v,d=4)=>v===null||v===undefined||Number.isNaN(v)?'<span class="muted">n/a</span>':(typeof v==='number'?(Number.isInteger(v)?v.toLocaleString():v.toFixed(d)):esc(v));
+const ts=s=>s?new Date(s*1000).toISOString().replace('T',' ').slice(0,19):'';
+async function api(path,opt={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opt});
+ const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+ if(!r.ok)throw new Error(typeof j==='object'&&j.detail?(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail)):t);return j;}
+const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b)});
+function opts(el,arr,sel,fmt=x=>x){$(el).innerHTML=arr.map(v=>`<option value="${v}" ${v==sel?'selected':''}>${fmt(v)}</option>`).join('');}
+function chips(el,arr,sel=[],fmt=x=>x){$(el).innerHTML=arr.map(v=>`<label class="${sel.includes(v)?'sel':''}"><input type="checkbox" value="${v}" ${sel.includes(v)?'checked':''} onchange="this.parentNode.classList.toggle('sel',this.checked)">${fmt(v)}</label>`).join('');}
+const checked=el=>[...$(el).querySelectorAll('input:checked')].map(i=>i.value);
+
+async function init(){
+ OPT=await api('/api/options');
+ opts('d-step',OPT.sample_steps,5);opts('d-lookback',OPT.lookbacks,1200);
+ chips('d-groups',Object.keys(OPT.feature_groups),Object.keys(OPT.feature_groups),k=>`<span title="${esc(OPT.feature_groups[k])}">${k}</span>`);
+ $('dl-target').innerHTML=OPT.targets.map(v=>`<option value="${v}">`).join('');opts('e-h',OPT.horizons,300);opts('e-lb',OPT.lookbacks,300);
+ opts('e-model',OPT.models,'lightgbm',m=>({lightgbm:'LightGBM',xgboost:'XGBoost',random_forest:'Random Forest',svc:'SVC',mlp:'MLP',lstm:'LSTM',gru:'GRU',resnet:'ResNet (temporal 1-D)',attention:'Attention (Transformer)',logreg:'Logistic regression (baseline)',dummy:'Dummy prior (baseline)'}[m]||m));
+ opts('bt-stop',['none',...OPT.stop_mults],1,v=>v==='none'?'no stop':v+'× target');
+ opts('bt-te',['label',...OPT.time_exit_presets,'custom'],'label',v=>v==='label'?'= look-ahead H':v==='custom'?'custom…':v+' s');
+ chips('g-target',OPT.targets,[]);chips('g-h',OPT.horizons,[]);chips('g-lb',OPT.lookbacks,[]);chips('g-model',OPT.models,[]);chips('g-stop',OPT.stop_mults,[]);
+ opts('f-model',['',...OPT.models],'',v=>v||'all');opts('f-h',['',...OPT.horizons],'',v=>v||'all');
+ ['f-model','f-status','f-target','f-h','f-period'].forEach(i=>$(i).addEventListener('input',renderExps));
+ ['e-h','bt-te','bt-tec'].forEach(i=>$(i).addEventListener('input',horizonNote));
+ const dur=v=>v>=86400?(v/86400)+' d':v>=3600?(v/3600)+' h':(v/60)+' min';
+ opts('rl-train',OPT.roll_train_presets,7*86400,dur);opts('rl-test',OPT.roll_test_presets,86400,dur);
+ ['sp-mode','rl-train','rl-test','e-h'].forEach(i=>$(i).addEventListener('input',rollUI));rollUI();
+ sideUI();
+ renderHP();loadPresets();
+ opts('d-inst',Object.keys(OPT.instruments),'xyz:SP500',k=>esc(OPT.instruments[k].label));opts('f-inst',['',...Object.keys(OPT.instruments)],'',v=>v||'all');
+ $('f-inst').addEventListener('input',renderExps);feeTip();ofRender();
+ $('d-groups').addEventListener('change',ofVis);ofVis();
+ await loadRange();
+ $('d-start').value='2026-09-14T00:00';$('d-end').value='2026-09-21T00:00';$('fp-start').value='2026-09-15T14:00';$('fp-end').value='2026-09-15T16:00';
+ const s=await api('/api/system');$('sys').textContent=`${s.cpu_count} CPU · ${s.ram_gb} GB RAM · ${s.cuda?'GPU: '+s.gpu:'no CUDA'}`;
+ tab('data');pollLog();setInterval(pollLog,1500);setInterval(()=>{if($('s-jobs').classList.contains('on'))loadJobs();},2500);
+ horizonNote();
+ const hs=location.hash.slice(1);if(hs==='exp-rolling'){$('sp-mode').value='rolling';rollUI();tab('exp');}else if(hs==='exp-both'){$('e-side').value='both';sideUI();tab('exp');}else if(hs.startsWith('exp='))showDet(hs.slice(4));else if(TABS.some(t=>t[0]===hs))tab(hs);
+}
+function feeTip(){const k=$('d-inst').value,i=OPT.instruments[k];$('bt-fee-tip').title=`Taker fee per side in bps. ${k} default ${i.fee_bps}: ${i.fee_note}. Unverified for your account`;}
+function instChanged(){const ii=OPT.instruments[$('d-inst').value];$('bt-fee').value=ii.fee_bps;$('bt-mfee').value=ii.maker_fee_bps;feeTip();loadRange();ofDefaults();}
+function ofRender(){$('of-params').innerHTML=Object.entries(OPT.orderflow_fields).map(([k,d])=>`<label class="f"><span title="${esc(d)}">${k}</span><input type="number" step="any" data-of="${k}" style="width:90px"></label>`).join('');ofDefaults();}
+function ofDefaults(){const d=OPT.orderflow_defaults[$('d-inst').value]||{};$('of-params').querySelectorAll('[data-of]').forEach(e=>e.placeholder=d[e.dataset.of]);}
+function ofVis(){$('of-box').style.opacity=checked('d-groups').includes('orderflow')?1:0.4;}
+function ofCfg(){const o={};$('of-params').querySelectorAll('[data-of]').forEach(e=>{if(e.value!=='')o[e.dataset.of]=+e.value});return Object.keys(o).length&&checked('d-groups').includes('orderflow')?o:null;}
+function fpUrl(){const q=new URLSearchParams({instrument:$('d-inst').value,start:iso($('fp-start').value),end:iso($('fp-end').value),bar_s:$('fp-bar').value,ratio:$('fp-ratio').value,div_bars:$('fp-div').value,clock:$('d-clock').value});
+ if($('fp-bin').value)q.set('bin',$('fp-bin').value);return '/api/footprint?'+q;}
+async function fpShow(){$('fp-msg').textContent='building…';$('fp-out').innerHTML='';
+ try{const r=await fetch(fpUrl());const t=await r.text();if(!r.ok){let m=t;try{m=JSON.parse(t).detail}catch{}throw new Error(m);}
+  const doc=new DOMParser().parseFromString(t,'text/html');$('fp-out').replaceChildren(...[...doc.body.children].map(n=>document.importNode(n,true)));$('fp-msg').textContent='';}
+ catch(e){$('fp-msg').innerHTML=`<span style="color:#d03b3b">${esc(e.message)}</span>`}}
+function fpOpen(){window.open(fpUrl(),'_blank');}
+async function loadRange(){
+ const r=await api('/api/data/range?instrument='+encodeURIComponent($('d-inst').value));
+ $('range').innerHTML=`<div><small>Instrument</small><b>${esc(r.instrument)}</b></div><div><small>First snapshot (UTC)</small><b>${esc((r.first||'').slice(0,19))}</b></div>
+  <div><small>Last snapshot (UTC)</small><b>${esc((r.last||'').slice(0,19))}</b></div><div><small>Days with book data</small><b>${r.n_days}</b></div>
+  <div><small>Missing calendar days</small><b>${(r.missing_days||[]).length}</b><small>${esc((r.missing_days||[]).slice(0,6).join(', '))}${(r.missing_days||[]).length>6?' …':''}</small></div>`;}
+function renderHP(){const m=$('e-model').value;const sp=OPT.hparams[m]||[];
+ $('hp-note').textContent=(OPT.sequence_models.includes(m)?'sequence model — uses past-only base-grid windows; ':'')+(OPT.resumable[m]?'checkpoint resume supported':'resume not supported (restarts from scratch)');
+ $('hp').innerHTML=sp.length?sp.map(p=>{const tip=esc(p.tip)+(p.min!==undefined?` [${p.min} … ${p.max}]`:'');
+  if(p.type==='choice')return `<label class="f"><span title="${tip}">${p.name}</span><select data-hp="${p.name}">${p.choices.map(c=>`<option ${c==p.default?'selected':''}>${c}</option>`).join('')}</select></label>`;
+  return `<label class="f"><span title="${tip}">${p.name}</span><input data-hp="${p.name}" data-t="${p.type}" ${p.type!=='str'?`type="number" step="any" min="${p.min}" max="${p.max}"`:''} value="${p.default}" oninput="vHP(this)"></label>`}).join(''):'<span class="muted">no hyperparameters</span>';}
+function vHP(el){if(el.type!=='number')return;const v=+el.value;el.classList.toggle('bad',el.value===''||v<+el.min||v>+el.max||(el.dataset.t==='int'&&!Number.isInteger(v)));}
+function hpVals(){const o={};$('hp').querySelectorAll('[data-hp]').forEach(e=>{o[e.dataset.hp]=e.dataset.t==='int'?parseInt(e.value):e.dataset.t==='float'?parseFloat(e.value):e.value});return o;}
+function sideUI(){const b=$('e-side').value==='both';$('combine-box').style.display=b?'':'none';
+ $('cb-gate-w').style.display=$('cb-rule').value==='difference'?'':'none';}
+function rollUI(){const r=$('sp-mode').value==='rolling';$('roll-row').style.display=r?'flex':'none';
+ ['sp-train','sp-val','sp-folds','sp-scheme'].forEach(i=>$(i).closest('label').style.opacity=r?0.4:1);
+ if(r){const h=+$('e-h').value,te=+$('rl-test').value;$('rl-note').innerHTML=te<h?`<span style="color:#d03b3b">test block must be ≥ H (${h}s)</span>`:
+  `purge gap = H + embargo = ${h+(+$('sp-emb').value)}s between each training window and its test block`;}}
+function teCustom(){$('bt-tec-w').style.display=$('bt-te').value==='custom'?'':'none';horizonNote();}
+function teVal(){const v=$('bt-te').value;return v==='label'?null:v==='custom'?parseInt($('bt-tec').value):parseInt(v);}
+function horizonNote(){const te=teVal(),h=+$('e-h').value;$('horizon-note').innerHTML=te&&te!==h?`<div class="warn">The evaluation horizon (time exit ${te}s) differs from the labelling horizon (H = ${h}s).</div>`:'';}
+const iso=v=>v?v+':00':v;
+function dsCfg(){return{instrument:$('d-inst').value,start:iso($('d-start').value),end:iso($('d-end').value),sampling:$('d-sampling').value,sample_step_s:+$('d-step').value,
+ depth_levels:+$('d-depth').value,lookback_s:+$('d-lookback').value,clock:$('d-clock').value,feature_groups:checked('d-groups'),seq_resolution_s:+$('d-seqres').value,orderflow:ofCfg(),
+ quality:{max_gap_s:+$('d-gap').value,stale_s:+$('d-stale').value}};}
+function expCfg(){const mr=$('e-maxrows').value;const st=$('bt-stop').value;const tp=$('bt-tp').value;
+ return{name:$('e-name').value,dataset:dsCfg(),label:{kind:$('e-kind').value,target_bps:+$('e-target').value,horizon_s:+$('e-h').value,side:$('e-side').value,stop_mult:st==='none'?null:+st},decision_step_s:$('e-dstep').value?+$('e-dstep').value:null,
+ combine:{rule:$('cb-rule').value,top_quantile:+$('cb-q').value,vol_gate_quantile:+$('cb-gate').value,sides:$('cb-sides').value},lookback_s:+$('e-lb').value,
+ model:{type:$('e-model').value,params:hpVals(),device:$('e-dev').value,seed:+$('e-seed').value,max_train_rows:mr?+mr:null,calibration:$('e-cal').value},
+ split:{mode:$('sp-mode').value,train_frac:+$('sp-train').value,val_frac:+$('sp-val').value,embargo_s:+$('sp-emb').value,wf_folds:+$('sp-folds').value,wf_scheme:$('sp-scheme').value,
+  roll_train_s:+$('rl-train').value,roll_test_s:+$('rl-test').value,roll_scheme:$('rl-scheme').value,roll_inner_val_frac:+$('rl-inner').value,holdout_frac:+$('rl-hold').value},
+ backtest:{threshold_mode:$('bt-thrmode').value,top_quantile:+$('bt-q').value,threshold:+$('bt-thr').value,target_bps:tp?+tp:null,stop_mult:st==='none'?null:+st,
+  time_exit_s:teVal(),latency_entry_ms:+$('bt-le').value,latency_exit_ms:+$('bt-lx').value,size:+$('bt-size').value,size_unit:$('bt-sunit').value,extra_slippage_bps:+$('bt-slip').value,
+  reference:$('bt-ref').value,trigger:$('bt-trig').value,exit_fill:$('bt-xfill').value,entry_book:$('bt-ebook').value,max_positions:+$('bt-maxpos').value,cooldown_s:+$('bt-cool').value,min_entry_gap_s:+$('bt-gap').value,partial_fills:$('bt-partial').value==='true',
+  include_funding:$('bt-fund').value==='true',fees:{taker_bps:+$('bt-fee').value,maker_bps:+$('bt-mfee').value}}};}
+function setCfg(c){const d=c.dataset;const ni=d.instrument||'xyz:SP500';if($('d-inst').value!==ni){$('d-inst').value=ni;feeTip();loadRange();}$('d-start').value=d.start.slice(0,16);$('d-end').value=d.end.slice(0,16);$('d-sampling').value=d.sampling;$('d-step').value=d.sample_step_s;
+ $('d-depth').value=d.depth_levels;$('d-lookback').value=d.lookback_s;$('d-clock').value=d.clock;$('d-seqres').value=d.seq_resolution_s;$('d-gap').value=d.quality.max_gap_s;$('d-stale').value=d.quality.stale_s;
+ $('d-groups').querySelectorAll('input').forEach(i=>{i.checked=d.feature_groups.includes(i.value);i.parentNode.classList.toggle('sel',i.checked)});
+ $('of-params').querySelectorAll('[data-of]').forEach(e=>{const v=(d.orderflow||{})[e.dataset.of];e.value=v??''});ofDefaults();ofVis();
+ $('e-name').value=c.name||'';$('e-side').value=c.label.side||'fall';$('e-kind').value=c.label.kind||'touch';$('e-dstep').value=c.decision_step_s||'';
+ if(c.combine){$('cb-rule').value=c.combine.rule;$('cb-q').value=c.combine.top_quantile;$('cb-gate').value=c.combine.vol_gate_quantile;$('cb-sides').value=c.combine.sides;}sideUI();
+ $('e-target').value=c.label.target_bps;$('e-h').value=c.label.horizon_s;$('e-lb').value=c.lookback_s;$('e-model').value=c.model.type;renderHP();
+ Object.entries(c.model.params||{}).forEach(([k,v])=>{const e=$('hp').querySelector(`[data-hp="${k}"]`);if(e)e.value=v});
+ $('e-dev').value=c.model.device;$('e-seed').value=c.model.seed;$('e-maxrows').value=c.model.max_train_rows||'';$('e-cal').value=c.model.calibration;
+ const s=c.split;$('sp-mode').value=s.mode;$('sp-train').value=s.train_frac;$('sp-val').value=s.val_frac;$('sp-emb').value=s.embargo_s;$('sp-folds').value=s.wf_folds;$('sp-scheme').value=s.wf_scheme;
+ if(s.roll_train_s){$('rl-train').value=s.roll_train_s;$('rl-test').value=s.roll_test_s;$('rl-scheme').value=s.roll_scheme;$('rl-inner').value=s.roll_inner_val_frac;$('rl-hold').value=s.holdout_frac;}rollUI();
+ const b=c.backtest;$('bt-thrmode').value=b.threshold_mode;$('bt-q').value=b.top_quantile;$('bt-thr').value=b.threshold;$('bt-tp').value=b.target_bps||'';$('bt-stop').value=b.stop_mult===null?'none':b.stop_mult;
+ if(b.time_exit_s===null)$('bt-te').value='label';else if(OPT.time_exit_presets.includes(b.time_exit_s))$('bt-te').value=b.time_exit_s;else{$('bt-te').value='custom';$('bt-tec').value=b.time_exit_s;}teCustom();
+ $('bt-le').value=b.latency_entry_ms;$('bt-lx').value=b.latency_exit_ms;$('bt-size').value=b.size;$('bt-sunit').value=b.size_unit||'contracts';$('bt-slip').value=b.extra_slippage_bps;$('bt-ref').value=b.reference;$('bt-trig').value=b.trigger;$('bt-xfill').value=b.exit_fill||'market';$('bt-ebook').value=b.entry_book||'asof';
+ $('bt-maxpos').value=b.max_positions;$('bt-cool').value=b.cooldown_s;$('bt-gap').value=b.min_entry_gap_s||0;$('bt-partial').value=String(b.partial_fills);$('bt-fund').value=String(b.include_funding);$('bt-fee').value=b.fees.taker_bps;$('bt-mfee').value=b.fees.maker_bps??b.fees.taker_bps;}
+
+// ---------------- dataset
+async function dsStatus(){try{const s=await post('/api/dataset/status',{dataset:dsCfg()});renderDS(s)}catch(e){$('d-status').innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+function renderDS(s){let h=`<div class="kv"><div><small>Dataset id</small><b>${esc(s.dataset_id)}</b></div><div><small>Days requested / with data</small><b>${s.days_requested} / ${s.days_with_data}</b></div>
+ <div><small>Days cached</small><b>${s.days_cached}</b></div><div><small>Manifest</small><b>${s.manifest?'ready':'not built'}</b></div></div>`;
+ const m=s.manifest_summary;
+ if(m){const u=m.usable_by_horizon;h+=`<h3>Samples</h3><div class="kv"><div><small>Raw decision rows</small><b>${m.rows_total.toLocaleString()}</b></div><div><small>With fresh book</small><b>${m.rows_valid_now.toLocaleString()}</b></div>
+  ${OPT.horizons.filter(H=>u[H]!==undefined).map(H=>`<div><small>Usable label windows H=${H}s</small><b>${u[H].toLocaleString()}</b></div>`).join('')}</div>
+  <h3>Data quality</h3><table><tr>${Object.keys(m.quality_totals).map(k=>`<th>${k}</th>`).join('')}</tr><tr>${Object.values(m.quality_totals).map(v=>`<td>${f(v)}</td>`).join('')}</tr></table>
+  ${(m.warnings||[]).map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
+  ${[['fall (short)','prevalence'],['rise (long)','prevalence_rise']].filter(([,k])=>m[k]).map(([lab,k])=>`<h3>Positive-label prevalence — ${lab} (target bps × look-ahead)</h3><table><tr><th>H \\ d</th>${OPT.targets.map(d=>`<th>${d}</th>`).join('')}</tr>
+  ${Object.entries(m[k]).map(([H,r])=>`<tr><td class="l">${H}s</td>${OPT.targets.map(d=>`<td>${r[d]==null?'n/a':(100*r[d]).toFixed(2)+'%'}</td>`).join('')}</tr>`).join('')}</table>`).join('')}
+  <details><summary>Invalid-window reasons and per-day quality</summary><pre>${esc(JSON.stringify(Object.fromEntries(Object.entries(u).filter(([k])=>k.includes('reasons'))),null,1))}</pre>
+  <table><tr>${Object.keys(m.per_day[0]||{}).map(k=>`<th>${k}</th>`).join('')}</tr>${m.per_day.map(r=>`<tr>${Object.values(r).map(v=>`<td>${f(v,3)}</td>`).join('')}</tr>`).join('')}</table></details>
+  <p class="muted">Prepared in ${m.prep_seconds}s (last build).</p>`;}
+ $('d-status').innerHTML=h;}
+let PREPJOB=null;
+async function dsPrepare(){try{const r=await post('/api/dataset/prepare',{dataset:dsCfg()});PREPJOB=r.job_id;$('d-msg').textContent='queued '+r.job_id;watchPrep()}catch(e){$('d-msg').innerHTML=`<span class="err">${esc(e.message)}</span>`}}
+async function watchPrep(){if(!PREPJOB)return;const js=await api('/api/jobs');const j=js.find(x=>x.id===PREPJOB);if(!j)return;
+ $('d-prog').innerHTML=`<div class="row" style="margin-top:8px"><span class="st ${j.status}">${j.status}</span><div class="bar" style="width:300px"><i style="width:${100*(j.progress||0)}%"></i></div><span class="muted">${esc(j.progress_msg||'')}</span></div>${j.error?`<div class="err">${esc(j.error)}</div>`:''}`;
+ if(['queued','running'].includes(j.status))setTimeout(watchPrep,1500);else{PREPJOB=null;dsStatus();}}
+
+// ---------------- experiment
+async function preview(){try{const p=await post('/api/experiment/preview',{config:expCfg()});
+ $('e-msg').innerHTML=`<div class="info">Days ${p.days} (cached ${p.days_cached}); ~${p.est_rows.toLocaleString()} decision rows, ~${p.est_train_rows.toLocaleString()} training rows; features ${p.features??'?'};
+  ${p.seq_len?`sequence length ${p.seq_len} steps; `:''}device <b>${p.device}</b>; est. dataset RAM ${p.est_dataset_ram_gb} GB; uncached preparation ~${p.est_prep_minutes_uncached} min (rough).
+  ${p.rolling?(p.rolling.error?`<br><b style="color:#d03b3b">${esc(p.rolling.error)}</b>`:`<br>Rolling: <b>${p.rolling.windows}</b> windows (${p.rolling.holdout_windows} in holdout), ~${p.rolling.train_rows_per_window.toLocaleString()} training rows each, ${p.rolling.fits} model fits.`):''}</div>${p.warnings.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}`}
+ catch(e){$('e-msg').innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+async function runOne(){try{const r=await post('/api/experiment/run',{config:expCfg()});$('e-msg').innerHTML=`<div class="info">Queued ${esc(r.job_id)} — follow it in the terminal below or on the Jobs tab.</div>`}
+ catch(e){$('e-msg').innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+function gridSpec(){const g={};const a=(k,v,num=true)=>{if(v.length)g[k]=num?v.map(Number):v};
+ a('label.target_bps',[...new Set([...checked('g-target'),...$('g-target-x').value.split(/[,;\s]+/).filter(Boolean)].map(Number))]);a('label.horizon_s',checked('g-h'));a('lookback_s',checked('g-lb'));a('model.type',checked('g-model'),false);
+ const st=checked('g-stop');if(st.length)g['backtest.stop_mult']=st.map(Number);
+ $('g-extra').value.split(';').map(s=>s.trim()).filter(Boolean).forEach(s=>{const[k,v]=s.split('=');if(k&&v)g['model.params.'+k.trim()]=v.split(',').map(x=>isNaN(+x)?x.trim():+x)});return g;}
+async function batch(confirm){try{const r=await post('/api/experiment/batch',{config:expCfg(),grid:gridSpec(),confirm});
+ BATCH_OK=!confirm&&r.valid>0&&r.valid<=r.max_batch;$('g-launch').disabled=!BATCH_OK;
+ const ex=r.example_estimate;
+ $('g-msg').innerHTML=`<div class="${r.valid>r.max_batch?'err':'info'}">${r.combinations} combinations, ${r.valid} valid${r.valid>r.max_batch?` — exceeds limit ${r.max_batch}`:''}.
+  ${ex?`Each run: ~${ex.est_train_rows.toLocaleString()} training rows on ${ex.device}.`:''} ${r.queued?`<b>Queued batch ${esc(r.batch_id)} (${r.job_ids.length} jobs).</b>`:'Not launched yet.'}</div>
+  ${r.warnings.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}${r.invalid.map(i=>`<div class="err">${esc(JSON.stringify(i.combo))}: ${esc(i.error)}</div>`).join('')}`;
+ if(confirm)$('g-launch').disabled=true;}catch(e){$('g-msg').innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+async function loadPresets(){const p=await api('/api/presets');window.PRESETS=p;$('preset-sel').innerHTML='<option value="">— presets —</option>'+p.map(x=>`<option>${esc(x.name)}</option>`).join('');}
+function loadPreset(){const p=(window.PRESETS||[]).find(x=>x.name===$('preset-sel').value);if(p){setCfg(p.config);$('e-msg').innerHTML=`<div class="info">Loaded preset ${esc(p.name)}</div>`}}
+async function savePreset(){try{await post('/api/presets',{name:$('preset-name').value,config:expCfg()});loadPresets();$('e-msg').innerHTML='<div class="info">Preset saved</div>'}catch(e){$('e-msg').innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+
+// ---------------- jobs
+async function loadJobs(){const js=await api('/api/jobs');const nDel=js.filter(j=>['failed','canceled'].includes(j.status)).length;
+ $('jobs').innerHTML=`<div style="margin-bottom:8px">${nDel?`<button class="b d" onclick="delFailedJobs(${nDel})">Delete all failed/canceled (${nDel})</button>`:''}</div><table><tr><th class="l">job</th><th class="l">kind</th><th class="l">what</th><th class="l">status</th><th>progress</th><th class="l">stage</th><th class="l">created (UTC)</th><th>runtime</th><th class="l">actions</th></tr>
+ ${js.map(j=>{const run=j.finished?(j.finished-j.started):(j.started?Date.now()/1000-j.started:0);
+  return `<tr><td class="l"><a href="#" onclick="termJob('${j.id}');return false">${esc(j.id)}</a></td><td class="l">${j.kind}${j.resume?' (resume)':''}</td><td class="l">${esc(j.summary)}</td>
+  <td class="l"><span class="st ${j.status}">${j.status}${j.cancel_requested&&j.status==='running'?' (cancelling)':''}</span></td><td><div class="bar"><i style="width:${100*(j.progress||0)}%"></i></div></td>
+  <td class="l">${esc(j.progress_msg||'')}</td><td class="l">${ts(j.created)}</td><td>${run?run.toFixed(0)+'s':''}</td>
+  <td class="l">${['queued','running'].includes(j.status)?`<button class="b d" onclick="cancelJob('${j.id}')">Cancel</button>`:''}
+   ${['completed','failed','canceled'].includes(j.status)?`<button class="b" onclick="rerun('${j.id}',false)">Rerun</button>`:''}
+   ${['failed','canceled'].includes(j.status)?(j.resumable?`<button class="b" onclick="rerun('${j.id}',true)">Resume</button>`:`<span class="muted" title="Only PyTorch models write epoch checkpoints">resume n/a</span>`):''}
+   ${j.status==='completed'&&j.kind==='experiment'?`<button class="b" onclick="showDet('${j.id.replace('job_','exp_')}')">Details</button>`:''}
+   ${['failed','canceled'].includes(j.status)?`<button class="b d" onclick="delJob('${j.id}')">Delete</button>`:''}</td></tr>
+  ${j.status==='failed'&&j.error?`<tr><td colspan="9"><div class="err">${esc(j.error.slice(0,1500))}</div></td></tr>`:''}`}).join('')}</table>`;}
+async function delJob(id){if(!confirm(`Delete job ${id}? Its log and (non-completed) run artifacts are removed.`))return;
+ try{await api(`/api/jobs/${id}`,{method:'DELETE'});if(TERMJOB===id)termAll();loadJobs();}catch(e){alert(e.message)}}
+async function delFailedJobs(n){if(!confirm(`Delete all ${n} failed/canceled jobs, their logs and non-completed run artifacts?`))return;
+ try{await post('/api/jobs/delete_failed',{});termAll();loadJobs();}catch(e){alert(e.message)}}
+async function cancelJob(id){await post(`/api/jobs/${id}/cancel`,{});loadJobs();}
+async function rerun(id,resume){try{const r=await post(`/api/jobs/${id}/rerun?resume=${resume}`,{});loadJobs();}catch(e){alert(e.message)}}
+
+// ---------------- experiments table
+async function loadExps(){EXPS=await api('/api/experiments');const ft=$('f-target').value;
+ opts('f-target',['',...[...new Set(EXPS.map(e=>e.target_bps).filter(v=>v!=null))].sort((a,b)=>a-b)],ft,v=>v===''?'all':v);renderExps();renderReps();}
+const COLS=[['sel',''],['id','experiment'],['status','status'],['instrument','instrument'],['model','model'],['period_start','period'],['target_bps','d bps'],['horizon_s','H s'],['lookback_s','look-back s'],
+ ['prevalence','prevalence'],['val_auc','val AUC'],['val_pr_auc','val PR-AUC'],['val_logloss','val logloss'],['val_net','val net $'],
+ ['test_auc','test AUC'],['test_pr_auc','test PR-AUC'],['test_net','test net $'],['test_max_dd','test max DD $'],['test_trades','test trades'],['test_evaluations','test evals'],['created','created UTC']];
+function renderExps(){const fi=$('f-inst').value,fm=$('f-model').value,fs=$('f-status').value,ft=$('f-target').value,fh=$('f-h').value,fp=$('f-period').value;
+ let r=EXPS.filter(e=>(!fi||(e.instrument||'xyz:SP500')===fi)&&(!fm||e.model===fm)&&(!fs||e.status===fs)&&(!ft||e.target_bps==ft)&&(!fh||e.horizon_s==fh)&&(!fp||(e.period_start+e.period_end).includes(fp)));
+ r.sort((a,b)=>{const x=a[SORT.k],y=b[SORT.k];return (x===null)-(y===null)||(x<y?-1:x>y?1:0)*SORT.d});
+ $('exps').innerHTML=`<tr>${COLS.map(([k,n])=>`<th class="${['id','status','instrument','model','period_start'].includes(k)?'l':''}" onclick="sortBy('${k}')">${n.startsWith('test')?`<span class="tag test">test</span> ${n.slice(5)}`:n.startsWith('val')?`<span class="tag val">val</span> ${n.slice(4)}`:n}${SORT.k===k?(SORT.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr>`+
+ r.map(e=>`<tr><td><input type="checkbox" class="cmpchk" value="${e.id}" ${e.status!=='completed'?'disabled':''}></td><td class="l"><a href="#" onclick="showDet('${e.id}');return false">${esc(e.id)}</a> ${esc(e.name||'')}</td>
+ <td class="l"><span class="st ${e.status}">${e.status}</span></td><td class="l">${esc(e.instrument||'xyz:SP500')}</td><td class="l">${e.model}</td><td class="l">${esc((e.period_start||'').slice(0,10))}…${esc((e.period_end||'').slice(0,10))}</td>
+ <td>${f(e.target_bps,2)}</td><td>${f(e.horizon_s,0)}</td><td>${f(e.lookback_s,0)}</td><td>${e.prevalence==null?'n/a':(100*e.prevalence).toFixed(2)+'%'}</td>
+ <td>${f(e.val_auc)}</td><td>${f(e.val_pr_auc)}</td><td>${f(e.val_logloss)}</td><td>${f(e.val_net,2)}</td><td>${f(e.test_auc)}</td><td>${f(e.test_pr_auc)}</td><td>${f(e.test_net,2)}</td><td>${f(e.test_max_dd,2)}</td><td>${f(e.test_trades,0)}</td><td>${f(e.test_evaluations,0)}</td><td>${ts(e.created)}</td></tr>`).join('');}
+function sortBy(k){if(k==='sel')return;SORT={k,d:SORT.k===k?-SORT.d:-1};renderExps();}
+async function compareSel(){const ids=[...document.querySelectorAll('.cmpchk:checked')].map(i=>i.value);if(!ids.length){alert('Select completed experiments first');return}
+ const rows=await post('/api/compare',ids);$('cmp-card').style.display='';
+ const keys=Object.keys(rows[0]).filter(k=>!k.startsWith('equity'));
+ const pal=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948'];
+ $('cmp').innerHTML=`<div style="overflow:auto"><table><tr>${keys.map(k=>`<th class="l">${k.startsWith('test')?'<span class="tag test">test</span> '+k.slice(5):k.startsWith('val')?'<span class="tag val">val</span> '+k.slice(4):k}</th>`).join('')}</tr>${rows.map(r=>`<tr>${keys.map(k=>`<td class="${typeof r[k]==='string'?'l':''}">${f(r[k])}</td>`).join('')}</tr>`).join('')}</table></div>
+ <div class="grid2">${['val','test'].map(n=>lineSVG(rows.slice(0,8).map((r,i)=>({name:r.id.slice(-6)+' '+r.model,color:pal[i],x:(r['equity_'+n].t||[]),y:(r['equity_'+n].equity||[])})),`Net equity — ${n} (USD)`)).join('')}</div>
+ ${rows.length>8?'<div class="muted">The chart shows the first 8 experiments; the table lists all of them.</div>':''}`;}
+
+// ---------------- minimal client-side line chart (same visual rules as reports)
+function lineSVG(series,title,w=560,h=240){const pts=series.flatMap(s=>s.x.map((x,i)=>[x,s.y[i]]));if(!pts.length)return `<div class="muted">${esc(title)}: no trades</div>`;
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]).concat([0]);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(x1===x0)x1=x0+1;if(y1===y0)y1=y0+1;
+ const ml=56,mr=10,mt=28,mb=30,X=v=>ml+(v-x0)/(x1-x0)*(w-ml-mr),Y=v=>h-mb-(v-y0)/(y1-y0)*(h-mt-mb);
+ let o=`<svg viewBox="0 0 ${w} ${h}" class="chart"><text x="${ml}" y="16" class="ct">${esc(title)}</text>`;
+ for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;o+=`<line x1="${ml}" x2="${w-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e1e0d9"/><text x="${ml-5}" y="${Y(v)+4}" class="tk" text-anchor="end">${v.toFixed(1)}</text>`}
+ for(let i=0;i<=4;i++){const v=x0+(x1-x0)*i/4;o+=`<text x="${X(v)}" y="${h-10}" class="tk" text-anchor="middle">${new Date(v).toISOString().slice(5,16).replace('T',' ')}</text>`}
+ o+=`<line x1="${ml}" x2="${w-mr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#898781" stroke-dasharray="4 4"/>`;
+ series.forEach(s=>{if(!s.x.length)return;o+=`<path fill="none" stroke="${s.color}" stroke-width="2" d="M${s.x.map((x,i)=>`${X(x).toFixed(1)},${Y(s.y[i]).toFixed(1)}`).join('L')}"><title>${esc(s.name)}</title></path>`});
+ o+='</svg>';return `<figure class="fig">${o}<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div></figure>`;}
+
+// ---------------- details
+async function showDet(id){tab('det');$('det-id').textContent=id;$('det').innerHTML='loading…';
+ try{const R=await api('/api/experiments/'+id);const m=R.classification.model,bt=R.backtest.model;
+ const row=(n)=>{const c=m[n],b=(bt[n]||{}).summary||{};return `<tr><td class="l"><span class="tag ${n}">${n}</span></td><td>${f(c.n)}</td><td>${c.prevalence==null?'n/a':(100*c.prevalence).toFixed(3)+'%'}</td><td>${f(c.majority_baseline_acc)}</td><td>${f(c.accuracy)}</td><td>${f(c.balanced_accuracy)}</td><td>${f(c.precision)}</td><td>${f(c.recall)}</td><td>${f(c.f1)}</td><td>${f(c.roc_auc)}</td><td>${f(c.pr_auc)}</td><td>${f(c.log_loss)}</td><td>${f(c.brier)}</td>
+  <td>${n==='train'?'—':f(b.trades)}</td><td>${n==='train'?'—':f(b.gross,2)}</td><td>${n==='train'?'—':f(b.fees,2)}</td><td>${n==='train'?'—':f(b.net,2)}</td><td>${n==='train'?'—':f(b.avg_ret_bps,2)}</td><td>${n==='train'?'—':f(b.max_drawdown,2)}</td></tr>`};
+ const hist=R.models.model.history||[];const xk=hist.length&&('epoch' in hist[0])?'epoch':'iter';const hk=hist.length?Object.keys(hist[0]).filter(k=>k.includes('logloss')):[];
+ const pal=['#2a78d6','#eb6834','#1baf7a'];
+ $('det').innerHTML=`<div class="row"><button class="b p" onclick="drop('${id}')">Drop snapchart</button><a class="b" href="/api/experiments/${id}/report.html" target="_blank">Open report</a><span id="drop-msg" class="muted"></span></div>
+ ${R.test_evaluations>1?`<div class="warn">This test window has been evaluated ${R.test_evaluations} times.</div>`:''}
+ <h3>Configuration</h3><p>${esc(R.config.dataset.instrument||'xyz:SP500')} · ${esc(R.config.model.type)} · d=${R.config.label.target_bps} bps · H=${R.config.label.horizon_s}s · look-back ${R.config.lookback_s}s · period ${esc(R.config.dataset.start)} → ${esc(R.config.dataset.end)} UTC · device ${esc(R.environment.device)} · seed ${R.seed} · ${R.duration_s}s ·
+  output: ${R.models.model.calibrated_probability?'calibrated probability':'<b>score (not a probability)</b>'} · threshold ${R.thresholds.model.toFixed(5)} (${R.threshold_selection.mode}, validation) · target/stop exit fill: <b>${esc(R.resolved_backtest.exit_fill||'market')}</b></p>
+ ${R.resolved_backtest.time_exit_s!==R.config.label.horizon_s?`<div class="warn">The evaluation horizon (time exit ${R.resolved_backtest.time_exit_s}s) differs from the labelling horizon (H = ${R.config.label.horizon_s}s).</div>`:''}
+ <h3>Partitions</h3><table><tr><th class="l">name</th><th class="l">start</th><th class="l">end</th><th>rows</th><th>positives</th><th>purged</th></tr>${R.partitions.map(p=>`<tr><td class="l">${p.name}</td><td class="l">${p.start}</td><td class="l">${p.end}</td><td>${f(p.rows)}</td><td>${f(p.positives)}</td><td>${f(p.purged)}</td></tr>`).join('')}</table>
+ <h3>Model metrics</h3><div style="overflow:auto"><table><tr><th class="l">part</th><th>n</th><th>prevalence</th><th>majority acc</th><th>acc</th><th>bal acc</th><th>precision</th><th>recall</th><th>F1</th><th>ROC-AUC</th><th>PR-AUC</th><th>log loss</th><th>Brier</th><th>trades</th><th>gross $</th><th>fees $</th><th>net $</th><th>avg net bps</th><th>max DD $</th></tr>${['train','val','test'].map(row).join('')}</table></div>
+ <h3>Baselines (same split)</h3><table><tr><th class="l">model</th><th class="l">part</th><th>ROC-AUC</th><th>PR-AUC</th><th>precision</th><th>net $</th></tr>${Object.keys(R.classification).filter(r=>r!=='model').flatMap(r=>['val','test'].map(n=>`<tr><td class="l">${r}</td><td class="l">${n}</td><td>${f(R.classification[r][n].roc_auc)}</td><td>${f(R.classification[r][n].pr_auc)}</td><td>${f(R.classification[r][n].precision)}</td><td>${f(((R.backtest[r]||{})[n]||{summary:{}}).summary.net,2)}</td></tr>`)).join('')}</table>
+ <div class="grid2">${hk.length?lineHist(hist,xk,hk,pal):''}${['val','test'].map(n=>lineSVG([{name:'net',color:pal[0],x:(bt[n]||{equity:{t:[]}}).equity.t,y:(bt[n]||{equity:{equity:[]}}).equity.equity}],`Net equity — ${n} (USD)`)).join('')}</div>
+ <h3>Re-backtest (no retraining)</h3>
+ <p class="muted">Re-runs the trading simulation on this experiment's saved out-of-sample scores with different backtest settings. Pick several entry gaps to compare them in one pass.</p>
+ <div class="row">
+  <label class="f"><span title="Concurrent open positions">Max positions</span><input type="number" id="rb-maxpos" value="${R.resolved_backtest.max_positions}" min="1" max="50"></label>
+  <label class="f"><span title="Seconds between consecutive entries (from the last entry). Comma-separated = one variant each">Min entry gap (s), list</span><input id="rb-gaps" value="${R.resolved_backtest.min_entry_gap_s||0}" placeholder="10,30,60"></label>
+  <label class="f"><span title="Seconds after an exit before the next entry">Cooldown (s)</span><input type="number" id="rb-cool" value="${R.resolved_backtest.cooldown_s}"></label>
+  <label class="f"><span title="How target/stop exits fill. market = taker order after exit latency, walks the book (slippage), taker fee. limit = take-profit rests as a limit order at the target (fills when traded through, maker fee); stop/time stay market. exact = close at exactly the target/stop price (optimistic for stops). Time exits are always market. compare = one variant of each. Maker fee: set in the field next to this">Exit fill</span><select id="rb-xfill"><option value="">as run (${R.resolved_backtest.exit_fill||'market'})</option><option value="market">market (after latency)</option><option value="limit">limit take-profit (maker fee)</option><option value="exact">exact target/stop price</option><option value="compare">compare market vs limit</option><option value="compare3">compare market vs limit vs exact</option></select></label>
+  <label class="f"><span title="Maker fee per side (bps) for limit take-profit exits. Empty = as run (runs before 2026-11-10: equal to the taker fee). Instrument default: ${(OPT.instruments[R.config.dataset.instrument||'xyz:SP500']||{}).maker_fee_bps}">Maker fee (bps)</span><input type="number" id="rb-mfee" step="0.05" value="" placeholder="as run (${R.resolved_backtest.fees.maker_bps??R.resolved_backtest.fees.taker_bps})"></label>
+  <label class="f"><span title="Extra BacktestConfig overrides as JSON, e.g. {&quot;stop_mult&quot;:2,&quot;fees&quot;:{&quot;taker_bps&quot;:0.45}}">Other overrides (JSON)</span><input id="rb-json" value="{}"></label>
+  <label class="f">Partitions<select id="rb-parts"><option value="val">val only</option><option value="val,test">val + test (logged)</option></select></label>
+  <button class="b p" onclick="runRB('${id}')">Run re-backtest</button></div>
+ <div id="rb-out" class="muted"></div>
+ <h3>Warnings</h3>${R.warnings.map(w=>`<div class="warn">${esc(w)}</div>`).join('')||'<span class="muted">none</span>'}
+ <details><summary>Model diagnostics</summary><pre>${esc(JSON.stringify(R.models.model.diagnostics,null,1)).slice(0,5000)}</pre></details>`;}
+ catch(e){$('det').innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+async function runRB(id){const out=$('rb-out');out.textContent='running…';
+ try{let extra={};try{extra=JSON.parse($('rb-json').value||'{}')}catch{throw new Error('Other overrides is not valid JSON')}
+  const gaps=$('rb-gaps').value.split(',').map(x=>x.trim()).filter(Boolean).map(Number);if(gaps.some(g=>!Number.isFinite(g)||g<0))throw new Error('gaps must be non-negative numbers');
+  const base={...extra,max_positions:+$('rb-maxpos').value,cooldown_s:+$('rb-cool').value};const variants={};
+  const xf=$('rb-xfill').value,fills=xf==='compare'?['market','limit']:xf==='compare3'?['market','limit','exact']:(xf?[xf]:[null]);
+  const mf=$('rb-mfee').value;if(mf!=='')base.fees={...(base.fees||{}),maker_bps:+mf};
+  (gaps.length?gaps:[0]).forEach(g=>fills.forEach(x=>{const v={...base,min_entry_gap_s:g};if(x)v.exit_fill=x;variants['gap'+g+(x?' '+x:'')]=v;}));
+  const r=await post(`/api/experiments/${id}/rebacktest`,{variants,partitions:$('rb-parts').value.split(',')});
+  const sk=(n,role,p)=>{const d=((r.skipped[n]||{})[role]||{})[p]||{};return Object.entries(d).filter(([,v])=>v).map(([k,v])=>k+':'+v).join(' ')};
+  out.innerHTML=`<table><tr><th class="l">variant</th><th class="l">part</th><th>threshold</th><th>trades</th><th>gross $</th><th>fees $</th><th>funding $</th><th>net $</th><th>avg net bps</th><th>win rate</th><th>max DD $</th><th class="l">exits</th><th class="l">skipped</th></tr>${r.table.map(t=>`<tr><td class="l">${esc(t.variant)}</td><td class="l">${t.partition}</td><td>${f(t.threshold,5)}</td><td>${f(t.trades)}</td><td>${f(t.gross,2)}</td><td>${f(t.fees,2)}</td><td>${f(t.funding,2)}</td><td>${f(t.net,2)}</td><td>${f(t.avg_ret_bps,2)}</td><td>${f(t.win_rate,3)}</td><td>${f(t.max_drawdown,2)}</td><td class="l">${esc(Object.entries(t.exit_reasons||{}).map(([k,v])=>k+':'+v).join(' '))}</td><td class="l">${esc(sk(t.variant,t.role,t.partition))}</td></tr>`).join('')}</table>
+  ${r.warnings.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}<span class="muted">saved to ${esc(r.dir||'')} · ${r.duration_s}s</span>`;
+ }catch(e){out.innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+function lineHist(h,xk,keys,pal){const s=keys.slice(0,3).map((k,i)=>({name:k,color:pal[i],x:h.map(r=>r[xk]),y:h.map(r=>r[k])}));
+ const w=560,ht=240,ml=56,mr=10,mt=28,mb=30;const xs=s[0].x,ys=s.flatMap(q=>q.y).filter(v=>v!=null);const x0=Math.min(...xs),x1=Math.max(...xs)||1,y0=Math.min(...ys),y1=Math.max(...ys);
+ const X=v=>ml+(v-x0)/((x1-x0)||1)*(w-ml-mr),Y=v=>ht-mb-(v-y0)/((y1-y0)||1)*(ht-mt-mb);
+ let o=`<svg viewBox="0 0 ${w} ${ht}" class="chart"><text x="${ml}" y="16" class="ct">Training history (log loss by ${xk})</text>`;
+ for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;o+=`<line x1="${ml}" x2="${w-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e1e0d9"/><text x="${ml-5}" y="${Y(v)+4}" class="tk" text-anchor="end">${v.toFixed(4)}</text>`}
+ s.forEach(q=>o+=`<path fill="none" stroke="${q.color}" stroke-width="2" d="M${q.x.map((x,i)=>`${X(x).toFixed(1)},${Y(q.y[i]).toFixed(1)}`).join('L')}"/>`);
+ return `<figure class="fig">${o}</svg><div class="legend">${s.map(q=>`<span><i style="background:${q.color}"></i>${q.name}</span>`).join('')}</div></figure>`;}
+async function drop(id){$('drop-msg').textContent='generating…';try{const r=await post(`/api/experiments/${id}/report`,{});
+ $('drop-msg').innerHTML=`report ready: <a href="${r.report}" target="_blank">open</a> · <a href="${r.report}?download=true">download HTML</a> · ${r.files.map(u=>`<a href="${u}">${u.split('/').pop()}</a>`).join(' · ')}`;}catch(e){$('drop-msg').innerHTML=`<span class="err">${esc(e.message)}</span>`}}
+function renderReps(){const c=EXPS.filter(e=>e.status==='completed');
+ $('reps').innerHTML=c.length?`<table><tr><th class="l">experiment</th><th class="l">model</th><th>d bps</th><th>H s</th><th class="l">period</th><th class="l">actions</th></tr>${c.map(e=>`<tr><td class="l">${esc(e.id)}</td><td class="l">${e.model}</td><td>${e.target_bps}</td><td>${e.horizon_s}</td><td class="l">${esc(e.period_start.slice(0,10))}…${esc(e.period_end.slice(0,10))}</td>
+ <td class="l"><button class="b p" onclick="dropRep('${e.id}',this)">Drop snapchart</button> <a href="/api/experiments/${e.id}/report.html" target="_blank">open</a> · <a href="/api/experiments/${e.id}/report.html?download=true">download</a> · <a href="/api/experiments/${e.id}/files/metrics.json">metrics.json</a> · <a href="/api/experiments/${e.id}/files/config.json">config.json</a></td></tr>`).join('')}</table>`:'<span class="muted">No completed experiments yet.</span>';}
+async function dropRep(id,btn){btn.disabled=true;btn.textContent='generating…';try{await post(`/api/experiments/${id}/report`,{});window.open(`/api/experiments/${id}/report.html`,'_blank')}catch(e){alert(e.message)}btn.disabled=false;btn.textContent='Drop snapchart';}
+
+// ---------------- terminal
+let TERMJOB=null,JOBOFF=0;
+function termJob(id){TERMJOB=id;JOBOFF=0;$('term-pre').innerHTML='';$('term-src').innerHTML=`job ${esc(id)} · <a href="#" style="color:#86b6ef" onclick="termAll();return false">back to all</a>`;}
+function termAll(){TERMJOB=null;LOGOFF=-1;$('term-pre').innerHTML='';$('term-src').textContent='app.log (all jobs)';}
+function termClear(){$('term-pre').innerHTML='';}
+function appendLog(t){if(!t)return;const pre=$('term-pre');const html=t.split(/\r?\n/).filter(Boolean).map(l=>{const c=/ ERROR /.test(l)?'ERROR':/ WARN /.test(l)?'WARN':'';return `<span class="${c}">${esc(l)}</span>`}).join('\n')+'\n';
+ pre.insertAdjacentHTML('beforeend',html);if(pre.childNodes.length>6000){while(pre.childNodes.length>4000)pre.removeChild(pre.firstChild)}if($('term-follow').checked)pre.scrollTop=pre.scrollHeight;}
+async function pollLog(){try{if(TERMJOB){const t=await (await fetch(`/api/jobs/${TERMJOB}/log?offset=${JOBOFF}`)).text();JOBOFF+=new Blob([t]).size;appendLog(t);}
+ else{const r=await api('/api/logs/tail?offset='+LOGOFF);LOGOFF=r.offset;appendLog(r.text);}}catch(e){}}
+init();
+</script>
+</body>
+</html>

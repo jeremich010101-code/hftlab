@@ -1,0 +1,8 @@
+/data/cryptohftdata/
+/results/
+__pycache__/
+
+.venv/
+lab/
+lab_dev/
+.pytest_cache/

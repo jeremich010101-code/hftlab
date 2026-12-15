@@ -98,3 +98,10 @@ This project only provides a baseline. More advanced models are welcomed:
 
 The performance metrics are subject to amendment, including the PnL calculation, commission fee consideration, etc.
 
+
+
+---
+
+### hftlab experiment manager (2026)
+
+A local experiment-management app for Hyperliquid xyz:SP500 L2 research lives in `hftlab/`. See [HFTLAB.md](HFTLAB.md) for setup, commands, data schema, architecture and assumptions.
